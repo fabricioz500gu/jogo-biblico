@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { FASES } from '../../www/js/perguntas.js';
+import { textosForaDoJogo } from './tela.mjs';
 
 const [apk, pasta] = process.argv.slice(2);
 const ID = 'br.com.passodapalavra.teste';
@@ -79,7 +80,11 @@ const tocar = async (sel) => {
 await tocar('.topo .principal');
 checar(await app.js('document.getElementById("app").className') === 'abertura', 'toque abre a fase');
 foto('2-abertura');
-checar(!lerTela().match(/class="android\.widget\.TextView"[^>]*package="br\.com\.passodapalavra/), 'sem barra de título do Android por cima');
+// Textos do próprio jogo também aparecem como TextView, mas dentro do WebView. Só interessa o que está fora.
+sh('rm -f /sdcard/tela.xml; uiautomator dump /sdcard/tela.xml || true');
+const { fora, dentro } = textosForaDoJogo(lerTela(), ID);
+console.log(`textos nativos fora do jogo: ${JSON.stringify(fora)}; dentro: ${dentro}`);
+checar(lerTela().includes('android.webkit.WebView') && fora.length === 0, 'sem barra de título do Android por cima');
 const q1 = JSON.parse(await app.js('(()=>{const q=document.querySelector(".quadro").getBoundingClientRect(),a=document.querySelector(".quadro .arte").getBoundingClientRect();return JSON.stringify([q.bottom,a.bottom])})()'));
 checar(Math.abs(q1[0] - q1[1]) < 2, 'ilustração encosta na base do quadro');
 await tocar('[data-sair]');
