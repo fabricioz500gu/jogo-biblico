@@ -63,6 +63,16 @@ checar(await app.js('document.documentElement.scrollWidth <= innerWidth'), 'tela
 
 // Toque de verdade na tela, na posição do botão.
 const lerTela = () => sh('cat /sdcard/tela.xml 2>/dev/null || true');
+// O Android virtual às vezes abre um aviso de outro app travado. Se o aviso for do jogo, é falha de verdade.
+const fecharAvisoDoSistema = () => {
+  const xml = lerTela();
+  const nos = [...xml.matchAll(/<node\b[^>]*>/g)].map(([n]) => n);
+  const texto = nos.map((n) => n.match(/ text="([^"]+)"/)?.[1]).filter(Boolean).join(' | ');
+  console.log(`aviso na tela: ${texto}`);
+  if (texto.includes('Passo da Palavra')) throw new Error('O Android avisou que o jogo travou');
+  const botao = nos.find((n) => /resource-id="android:id\/aerr_(wait|close)"/.test(n))?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (botao) sh(`input tap ${(Number(botao[1]) + Number(botao[3])) / 2 | 0} ${(Number(botao[2]) + Number(botao[4])) / 2 | 0}`);
+};
 const tocar = async (sel) => {
   const { x, y } = JSON.parse(await app.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});const r=e.getBoundingClientRect();return JSON.stringify({x:(r.x+r.width/2)*devicePixelRatio,y:(r.y+r.height/2)*devicePixelRatio})})()`));
   // O topo da página pode começar abaixo da barra de status.
@@ -70,7 +80,7 @@ const tocar = async (sel) => {
   for (let i = 0; i < 8 && !pos; i++) {
     try { sh('rm -f /sdcard/tela.xml; uiautomator dump /sdcard/tela.xml'); } catch { /* tela em movimento */ }
     pos = lerTela().match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/);
-    if (!pos) await dormir(1500);
+    if (!pos) { fecharAvisoDoSistema(); await dormir(1500); }
   }
   if (!pos) throw new Error(`Não achei o jogo na tela: ${lerTela().slice(0, 1500)}`);
   const [, esq, topo] = pos;
