@@ -3,7 +3,7 @@ import { FASES } from './perguntas.js';
 
 // O nome da chave é antigo de propósito: trocá-lo apagaria o progresso de quem já joga.
 const CHAVE = 'jornada-biblica-v1';
-const NOVO = { estrelas: {}, erros: [], diasSeguidos: 0, ultimoDia: '', desafioDia: '', sessao: null };
+const novo = () => ({ estrelas: {}, erros: [], diasSeguidos: 0, ultimoDia: '', desafioDia: '', sessao: null });
 
 export const TODAS = new Map(FASES.flatMap((f) => f.q.map((q) => [q.id, { ...q, fase: f.id }])));
 
@@ -11,13 +11,13 @@ export const estado = carregar();
 
 function carregar() {
   try {
-    const s = { ...structuredClone(NOVO), ...JSON.parse(localStorage.getItem(CHAVE) || '{}') };
+    const s = { ...novo(), ...JSON.parse(localStorage.getItem(CHAVE) || '{}') };
     // Descarta perguntas que não existem mais, para uma atualização nunca travar o jogo.
     s.erros = s.erros.filter((id) => TODAS.has(id));
     if (s.sessao && !s.sessao.ids.every((id) => TODAS.has(id))) s.sessao = null;
     return s;
   } catch {
-    return structuredClone(NOVO);
+    return novo();
   }
 }
 
@@ -26,7 +26,7 @@ export function salvar() {
 }
 
 export function apagarTudo() {
-  Object.assign(estado, structuredClone(NOVO));
+  Object.assign(estado, novo());
   salvar();
 }
 

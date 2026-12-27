@@ -1,5 +1,13 @@
 {
   "appId": "br.com.passodapalavra",
   "appName": "Passo da Palavra",
-  "webDir": "www"
+  "webDir": "www",
+  "backgroundColor": "#1a1446",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
 }

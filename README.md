@@ -23,13 +23,15 @@ npm start
 
 Abra o endereço que aparecer no terminal.
 
-## Gerar o projeto Android
+## App Android
 
-Precisa também do Android Studio.
+O GitHub gera um APK de teste a cada envio: abra a aba **Actions**, escolha **App Android** e baixe o arquivo em **Artifacts**.
+
+Para gerar no computador, precisa do Android Studio:
 
 ```
 npm install
-npm run android:criar
+npm run android:atualizar
 npm run android:abrir
 ```
 

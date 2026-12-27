@@ -1,0 +1,96 @@
+// Instala o APK em um Android virtual, sem internet, e joga a primeira fase de verdade.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { FASES } from '../../www/js/perguntas.js';
+
+const [apk, pasta] = process.argv.slice(2);
+const ID = 'br.com.passodapalavra.teste';
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 5e7 }).toString();
+const sh = (c) => adb('shell', c);
+const dormir = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const checar = (ok, nome) => { console.log(`${ok ? 'ok   ' : 'FALHA'} ${nome}`); if (!ok) process.exitCode = 1; };
+const foto = (nome) => writeFileSync(`${pasta}/${nome}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7 }));
+mkdirSync(pasta, { recursive: true });
+
+// Conversa com a página do app pela porta de depuração (só existe na versão de teste).
+async function conectar() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const pid = sh(`pidof ${ID}`).trim();
+      adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+      const alvos = await (await fetch('http://127.0.0.1:9333/json')).json();
+      const ws = new WebSocket(alvos.find((t) => t.type === 'page').webSocketDebuggerUrl);
+      await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = erro; });
+      let n = 0;
+      const js = (expression) => new Promise((ok, erro) => {
+        const id = ++n;
+        const ouvir = ({ data }) => {
+          const m = JSON.parse(data);
+          if (m.id !== id) return;
+          ws.removeEventListener('message', ouvir);
+          if (m.result.exceptionDetails) erro(new Error(JSON.stringify(m.result.exceptionDetails))); else ok(m.result.result.value);
+        };
+        ws.addEventListener('message', ouvir);
+        ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+      });
+      if (await js('!!document.querySelector("#app h1")')) return { js, fechar: () => ws.close() };
+      ws.close();
+    } catch { /* o app ainda está abrindo */ }
+    await dormir(1500);
+  }
+  throw new Error('O app não abriu');
+}
+const abrir = async () => { sh(`am start -W -n ${ID}/br.com.passodapalavra.MainActivity`); return conectar(); };
+const naFrente = () => sh('dumpsys activity activities').split('\n').some((l) => /ResumedActivity/.test(l) && l.includes(ID));
+const voltar = async () => { sh('input keyevent 4'); await dormir(1200); };
+
+adb('install', '-r', apk);
+sh('svc wifi disable'); sh('svc data disable');
+await dormir(3000);
+let app = await abrir();
+await dormir(2500);
+foto('1-mapa');
+console.log(await app.js('JSON.stringify({navegador:navigator.userAgent.match(/Chrome.[0-9]+/)[0],largura:innerWidth,altura:innerHeight,topo:getComputedStyle(document.querySelector(".topo")).paddingTop})'));
+checar(await app.js('document.querySelector("#app h1").textContent') === 'Passo da Palavra', 'abre no mapa sem internet');
+checar(await app.js('document.fonts.check("800 20px Alegreya")'), 'fontes incluídas no app');
+checar(await app.js('document.documentElement.scrollWidth <= innerWidth'), 'tela não vaza para o lado');
+
+// Toque de verdade na tela, na posição do botão.
+const tocar = async (sel) => {
+  const { x, y } = JSON.parse(await app.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});const r=e.getBoundingClientRect();return JSON.stringify({x:(r.x+r.width/2)*devicePixelRatio,y:(r.y+r.height/2)*devicePixelRatio})})()`));
+  // O topo da página pode começar abaixo da barra de status.
+  sh('uiautomator dump /sdcard/tela.xml');
+  const [, esq, topo] = sh('cat /sdcard/tela.xml').match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/);
+  sh(`input tap ${Math.round(x + Number(esq))} ${Math.round(y + Number(topo))}`);
+  await dormir(900);
+};
+await tocar('.topo .principal');
+checar(await app.js('document.getElementById("app").className') === 'abertura', 'toque abre a fase');
+foto('2-abertura');
+await voltar();
+checar(await app.js('document.getElementById("app").className') === 'mapa' && naFrente(), 'botão voltar leva ao mapa');
+
+await app.js('document.querySelector(".topo .principal").click()');
+await app.js('document.querySelector("[data-jogar]").click()');
+for (const [i, q] of FASES[0].q.entries()) {
+  const itens = q.t === 'escolha' ? [q.o[0]] : q.t === 'completar' ? q.c : q.t === 'ligar' ? q.o.flat() : q.o;
+  await app.js(`${JSON.stringify(itens)}.forEach((t)=>[...document.querySelectorAll('.opcao,.ficha')].find((b)=>(b.dataset.valor||b.textContent)===t).click())`);
+  await app.js('document.querySelector(".acao button").click()');
+  await dormir(700);
+  if (i < 3) foto(`3-desafio-${i + 1}`);
+  await app.js('document.querySelector(".acao button").click()');
+}
+await dormir(900);
+foto('4-resultado');
+checar(await app.js('document.querySelectorAll(".resultado .cheia").length') === 3, 'fase completa com 3 estrelas');
+app.fechar();
+
+sh(`am force-stop ${ID}`);
+app = await abrir();
+await dormir(1500);
+foto('5-reaberto');
+checar((await app.js('document.querySelector(".placar").textContent')).includes('3 de 30'), 'progresso continua depois de fechar');
+app.fechar();
+await voltar();
+checar(!naFrente(), 'voltar no mapa fecha o app');
+foto('6-tela-inicial');
