@@ -1,6 +1,7 @@
 // Progresso do jogador. Fica só no aparelho (localStorage), sem cadastro e sem internet.
 import { FASES } from './perguntas.js';
 
+// O nome da chave é antigo de propósito: trocá-lo apagaria o progresso de quem já joga.
 const CHAVE = 'jornada-biblica-v1';
 const NOVO = { estrelas: {}, erros: [], diasSeguidos: 0, ultimoDia: '', desafioDia: '', sessao: null };
 

@@ -1,8 +1,6 @@
-# Jornada Bíblica
+# Game Bíblico: Passo da Palavra
 
 Jogo individual para conhecer as histórias da Bíblia. O jogador percorre um mapa, responde a desafios curtos e lê o contexto de cada passagem. Esta versão cobre o livro de Gênesis: 10 fases e 80 desafios.
-
-O nome é provisório.
 
 **Jogar no navegador:** https://fabricioz500gu.github.io/jogo-biblico/
 

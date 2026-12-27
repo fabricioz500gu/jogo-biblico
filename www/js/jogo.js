@@ -45,10 +45,10 @@ function verMapa(focarFase) {
   mostrar('mapa', `
     <header class="topo">
       <div class="linha">
-        <h1 data-foco tabindex="-1">Jornada Bíblica</h1>
+        <h1 data-foco tabindex="-1">Passo da Palavra</h1>
         <button class="redondo" data-ajustes aria-label="Ajustes">${ICONES.menu}</button>
       </div>
-      <p>Gênesis, uma história por vez.</p>
+      <p>Game bíblico: Gênesis, uma história por vez.</p>
       <p class="placar"><span><i>${ICONES.estrela}</i>${E.totalEstrelas()} de ${FASES.length * 3} estrelas</span>${dias ? `<span>${plural(dias, 'dia seguido', 'dias seguidos')}</span>` : ''}</p>
       ${principal}
       <div class="extras">
