@@ -46,6 +46,7 @@ const voltar = async () => { sh('input keyevent 4'); await dormir(1200); };
 
 adb('install', '-r', apk);
 sh('cmd connectivity airplane-mode enable');
+sh('settings put global animator_duration_scale 0'); // animações paradas: a leitura da tela exige isso
 await dormir(3000);
 let app = await abrir();
 // Espera a tela ser desenhada: um print de uma cor só ocupa poucos KB.
@@ -53,25 +54,32 @@ let espera = 0;
 do { await dormir(1000); espera++; foto('1-mapa'); } while (statSync(`${pasta}/1-mapa.png`).size < 90000 && espera < 40);
 console.log(`mapa desenhado em cerca de ${espera} s`);
 checar(espera < 40, 'mapa aparece na tela');
-checar(await app.js('navigator.onLine') === false, 'aparelho está sem internet');
+checar(sh('ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && echo sim || echo nao').trim() === 'nao', 'aparelho está sem internet');
 console.log(await app.js('JSON.stringify({navegador:navigator.userAgent.match(/Chrome.[0-9]+/)[0],largura:innerWidth,altura:innerHeight,topo:getComputedStyle(document.querySelector(".topo")).paddingTop})'));
 checar(await app.js('document.querySelector("#app h1").textContent') === 'Passo da Palavra', 'abre no mapa sem internet');
 checar(await app.js('document.fonts.check("800 20px Alegreya")'), 'fontes incluídas no app');
 checar(await app.js('document.documentElement.scrollWidth <= innerWidth'), 'tela não vaza para o lado');
 
 // Toque de verdade na tela, na posição do botão.
+const lerTela = () => sh('cat /sdcard/tela.xml 2>/dev/null || true');
 const tocar = async (sel) => {
   const { x, y } = JSON.parse(await app.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});const r=e.getBoundingClientRect();return JSON.stringify({x:(r.x+r.width/2)*devicePixelRatio,y:(r.y+r.height/2)*devicePixelRatio})})()`));
   // O topo da página pode começar abaixo da barra de status.
-  sh('uiautomator dump /sdcard/tela.xml');
-  const [, esq, topo] = sh('cat /sdcard/tela.xml').match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/);
+  let pos;
+  for (let i = 0; i < 8 && !pos; i++) {
+    try { sh('rm -f /sdcard/tela.xml; uiautomator dump /sdcard/tela.xml'); } catch { /* tela em movimento */ }
+    pos = lerTela().match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/);
+    if (!pos) await dormir(1500);
+  }
+  if (!pos) throw new Error(`Não achei o jogo na tela: ${lerTela().slice(0, 1500)}`);
+  const [, esq, topo] = pos;
   sh(`input tap ${Math.round(x + Number(esq))} ${Math.round(y + Number(topo))}`);
   await dormir(900);
 };
 await tocar('.topo .principal');
 checar(await app.js('document.getElementById("app").className') === 'abertura', 'toque abre a fase');
 foto('2-abertura');
-checar(!sh('cat /sdcard/tela.xml').match(/class="android\.widget\.TextView"[^>]*package="br\.com\.passodapalavra/), 'sem barra de título do Android por cima');
+checar(!lerTela().match(/class="android\.widget\.TextView"[^>]*package="br\.com\.passodapalavra/), 'sem barra de título do Android por cima');
 const q1 = JSON.parse(await app.js('(()=>{const q=document.querySelector(".quadro").getBoundingClientRect(),a=document.querySelector(".quadro .arte").getBoundingClientRect();return JSON.stringify([q.bottom,a.bottom])})()'));
 checar(Math.abs(q1[0] - q1[1]) < 2, 'ilustração encosta na base do quadro');
 await tocar('[data-sair]');
