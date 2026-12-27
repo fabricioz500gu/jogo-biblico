@@ -7,7 +7,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        // Depois do super: antes dele, o Android criaria a barra de título da tela de abertura.
+        EdgeToEdge.enable(this);
     }
 }

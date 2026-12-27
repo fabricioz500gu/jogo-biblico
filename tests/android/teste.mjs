@@ -1,6 +1,6 @@
 // Instala o APK em um Android virtual, sem internet, e joga a primeira fase de verdade.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { FASES } from '../../www/js/perguntas.js';
 
 const [apk, pasta] = process.argv.slice(2);
@@ -45,11 +45,15 @@ const naFrente = () => sh('dumpsys activity activities').split('\n').some((l) =>
 const voltar = async () => { sh('input keyevent 4'); await dormir(1200); };
 
 adb('install', '-r', apk);
-sh('svc wifi disable'); sh('svc data disable');
+sh('cmd connectivity airplane-mode enable');
 await dormir(3000);
 let app = await abrir();
-await dormir(2500);
-foto('1-mapa');
+// Espera a tela ser desenhada: um print de uma cor só ocupa poucos KB.
+let espera = 0;
+do { await dormir(1000); espera++; foto('1-mapa'); } while (statSync(`${pasta}/1-mapa.png`).size < 90000 && espera < 40);
+console.log(`mapa desenhado em cerca de ${espera} s`);
+checar(espera < 40, 'mapa aparece na tela');
+checar(await app.js('navigator.onLine') === false, 'aparelho está sem internet');
 console.log(await app.js('JSON.stringify({navegador:navigator.userAgent.match(/Chrome.[0-9]+/)[0],largura:innerWidth,altura:innerHeight,topo:getComputedStyle(document.querySelector(".topo")).paddingTop})'));
 checar(await app.js('document.querySelector("#app h1").textContent') === 'Passo da Palavra', 'abre no mapa sem internet');
 checar(await app.js('document.fonts.check("800 20px Alegreya")'), 'fontes incluídas no app');
@@ -67,6 +71,12 @@ const tocar = async (sel) => {
 await tocar('.topo .principal');
 checar(await app.js('document.getElementById("app").className') === 'abertura', 'toque abre a fase');
 foto('2-abertura');
+checar(!sh('cat /sdcard/tela.xml').match(/class="android\.widget\.TextView"[^>]*package="br\.com\.passodapalavra/), 'sem barra de título do Android por cima');
+const q1 = JSON.parse(await app.js('(()=>{const q=document.querySelector(".quadro").getBoundingClientRect(),a=document.querySelector(".quadro .arte").getBoundingClientRect();return JSON.stringify([q.bottom,a.bottom])})()'));
+checar(Math.abs(q1[0] - q1[1]) < 2, 'ilustração encosta na base do quadro');
+await tocar('[data-sair]');
+checar(await app.js('document.getElementById("app").className') === 'mapa', 'toque no X volta ao mapa');
+await tocar('.topo .principal');
 await voltar();
 checar(await app.js('document.getElementById("app").className') === 'mapa' && naFrente(), 'botão voltar leva ao mapa');
 
