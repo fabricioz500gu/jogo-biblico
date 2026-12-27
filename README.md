@@ -25,7 +25,7 @@ Abra o endereço que aparecer no terminal.
 
 ## App Android
 
-O GitHub gera um APK de teste a cada envio: abra a aba **Actions**, escolha **App Android** e baixe o arquivo em **Artifacts**.
+O GitHub gera um APK de teste a cada envio: [baixar o último APK aprovado](https://github.com/fabricioz500gu/jogo-biblico/raw/testes/passo-da-palavra-teste.apk).
 
 Para gerar no computador, precisa do Android Studio:
 
