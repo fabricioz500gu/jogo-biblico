@@ -4,6 +4,8 @@ Jogo individual para conhecer as histórias da Bíblia. O jogador percorre um ma
 
 O nome é provisório.
 
+**Jogar no navegador:** https://fabricioz500gu.github.io/jogo-biblico/
+
 ## O que já funciona
 
 - Mapa com fases que se liberam em sequência e até 3 estrelas em cada uma
@@ -55,3 +57,5 @@ Depois de mexer nas perguntas, rode `npm test`.
 As frases bíblicas são adaptações próprias, sem copiar traduções protegidas. Antes de publicar, vale pedir a revisão das perguntas a alguém com formação bíblica.
 
 As fontes Alegreya e Alegreya Sans usam a licença SIL Open Font License, incluída em `www/fonts/`.
+
+Todos os direitos reservados. O código está visível, mas não tem licença de uso aberta.
