@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Jornada Bíblica</title>
+<meta name="claude:search" content="Jogo bíblico individual em português, no estilo quiz com mapa de fases. O jogador percorre dez fases ilustradas do livro de Gênesis, responde a desafios de escolha, ordem, lacunas e pares, ganha estrelas e lê o contexto de cada história. Tem desafio do dia e revisão dos erros.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1446">
+<meta name="description" content="Jogo para conhecer as histórias da Bíblia, começando por Gênesis.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div id="app"></div>
+<dialog id="ajustes" aria-labelledby="ajustes-titulo">
+  <h2 id="ajustes-titulo">Ajustes</h2>
+  <p>Seu progresso fica salvo só neste aparelho. O jogo não pede cadastro e não coleta dados.</p>
+  <p>As frases bíblicas são adaptações para o jogo. Use as referências para ler o texto na sua Bíblia.</p>
+  <button class="secundario" data-apagar>Apagar meu progresso</button>
+  <button class="principal" data-fechar>Fechar</button>
+</dialog>
+<noscript>Este jogo precisa de JavaScript ligado.</noscript>
+<script type="module" src="js/jogo.js"></script>
+</body>
+</html>
